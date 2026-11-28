@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class TaskCreate(BaseModel):
@@ -7,4 +7,5 @@ class TaskCreate(BaseModel):
 
 
 class TaskRead(TaskCreate):
+    model_config = ConfigDict(from_attributes=True)
     id: int

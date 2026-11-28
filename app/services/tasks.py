@@ -1,47 +1,40 @@
-from threading import Lock
-
 from fastapi import HTTPException
-
-from app.schemas.task import TaskCreate, TaskRead
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.models.task import Task
+from app.schemas.task import TaskCreate
 
 
 class TaskService:
-    def __init__(self):
-        self.tasks: dict[int, TaskRead] = {}
-        self.next_id = 1
-        self.lock = Lock()
+    def __init__(self, session: AsyncSession):
+        self.session = session
 
-    def list(self):
-        with self.lock:
-            return list(self.tasks.values())
+    async def list(self):
+        result = await self.session.scalars(select(Task).order_by(Task.id))
+        return result.all()
 
-    def get(self, task_id: int):
-        with self.lock:
-            return self._get(task_id)
-
-    def _get(self, task_id: int):
-        if task_id not in self.tasks:
+    async def get(self, task_id: int):
+        task = await self.session.get(Task, task_id)
+        if task is None:
             raise HTTPException(404, 'Task not found')
-        return self.tasks[task_id]
+        return task
 
-    def create(self, data: TaskCreate):
-        with self.lock:
-            task = TaskRead(id=self.next_id, **data.model_dump())
-            self.tasks[task.id] = task
-            self.next_id += 1
-            return task
+    async def create(self, data: TaskCreate):
+        task = Task(**data.model_dump())
+        self.session.add(task)
+        await self.session.commit()
+        await self.session.refresh(task)
+        return task
 
-    def update(self, task_id: int, data: TaskCreate):
-        with self.lock:
-            self._get(task_id)
-            task = TaskRead(id=task_id, **data.model_dump())
-            self.tasks[task_id] = task
-            return task
+    async def update(self, task_id: int, data: TaskCreate):
+        task = await self.get(task_id)
+        for key, value in data.model_dump().items():
+            setattr(task, key, value)
+        await self.session.commit()
+        await self.session.refresh(task)
+        return task
 
-    def delete(self, task_id: int):
-        with self.lock:
-            self._get(task_id)
-            del self.tasks[task_id]
-
-
-service = TaskService()
+    async def delete(self, task_id: int):
+        task = await self.get(task_id)
+        await self.session.delete(task)
+        await self.session.commit()
