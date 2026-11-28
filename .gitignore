@@ -6,3 +6,7 @@ venv/
 *.sqlite3
 uploads/
 .pytest_cache/
+
+.DS_Store
+*.patch
+*.db.backup

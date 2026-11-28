@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine, pool
 from sqlalchemy.engine import make_url
 from app.db.base import Base
-from app.models.task import Task  # register model metadata
+import app.models  # register all model metadata
 
 load_dotenv()
 url = make_url(os.getenv('DATABASE_URL', 'sqlite+aiosqlite:///./app.db'))
@@ -19,7 +19,7 @@ if context.is_offline_mode():
         context.run_migrations()
 else:
     engine = create_engine(url, poolclass=pool.NullPool)
-    with engine.connect() as connection:
+    with engine.begin() as connection:
         context.configure(connection=connection, target_metadata=target_metadata,
                           render_as_batch=True, compare_type=True)
         with context.begin_transaction():
