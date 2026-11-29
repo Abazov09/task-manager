@@ -1,5 +1,5 @@
 import logging
-import os
+from app.core.config import get_settings
 from pathlib import Path
 from uuid import uuid4
 from fastapi import HTTPException, UploadFile
@@ -12,7 +12,7 @@ TYPES = {'.txt': 'text/plain', '.pdf': 'application/pdf',
 
 
 def upload_dir():
-    return Path(os.getenv('UPLOAD_DIR', 'uploads')).resolve()
+    return Path(get_settings().upload_dir).resolve()
 
 
 def stored_path(name):

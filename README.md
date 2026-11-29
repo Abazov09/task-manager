@@ -1,4 +1,4 @@
-# Task Manager API — ЛР № 5
+# Task Manager API — ЛР № 8
 
 Python 3.11+, FastAPI, SQLAlchemy 2, SQLite, Alembic, Argon2id, PyJWT.
 
@@ -54,3 +54,10 @@ Install: `python -m pip install -r requirements-dev.txt`.
 Run: `python -m pytest -v`.
 Coverage: `python -m pytest --cov=app --cov-report=term-missing`.
 Each test uses a separate temporary SQLite database and upload directory.
+
+## ЛР 8: архитектура
+Маршруты вызывают сервисы; сервисы используют репозитории для доступа к БД.
+Настройки валидируются через pydantic-settings. Ошибки HTTP и валидации
+возвращаются в формате {"error":{"code":"...","message":"...","details":{}}}.
+Коды HTTP и заголовок WWW-Authenticate сохранены. Новых миграций нет.
+Проверка: python -m pytest -v (19 прежних тестов и 3 новых).

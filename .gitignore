@@ -11,3 +11,9 @@ uploads/
 *.patch
 *.db.backup
 *.db.*backup
+
+.coverage
+htmlcov/
+test.txt
+large.txt
+forbidden.exe

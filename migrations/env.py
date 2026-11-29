@@ -1,13 +1,11 @@
-import os
+from app.core.config import get_settings
 from alembic import context
-from dotenv import load_dotenv
 from sqlalchemy import create_engine, pool
 from sqlalchemy.engine import make_url
 from app.db.base import Base
 import app.models  # register all model metadata
 
-load_dotenv()
-url = make_url(os.getenv('DATABASE_URL', 'sqlite+aiosqlite:///./app.db'))
+url = make_url(get_settings().database_url)
 # Alembic uses the synchronous SQLite driver; the API remains asynchronous.
 url = url.set(drivername='sqlite')
 target_metadata = Base.metadata

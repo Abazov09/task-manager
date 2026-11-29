@@ -1,17 +1,14 @@
-import os
 from datetime import datetime, timedelta, timezone
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
-from dotenv import load_dotenv
-
-load_dotenv()
+from app.core.config import get_settings
 ALGORITHM = 'HS256'
 PASSWORDS = PasswordHasher()
 
 
 def secret_key():
-    key = os.getenv('APP_SECRET_KEY', '')
+    key = get_settings().app_secret_key
     if len(key.encode()) < 32:
         raise RuntimeError('Set APP_SECRET_KEY to at least 32 bytes in .env')
     return key
@@ -30,8 +27,8 @@ def verify_password(password: str, encoded: str) -> bool:
 
 def create_token(user_id: int, kind: str) -> str:
     now = datetime.now(timezone.utc)
-    lifetime = (timedelta(minutes=int(os.getenv('ACCESS_TOKEN_EXPIRE_MINUTES', '30')))
-                if kind == 'access' else timedelta(days=int(os.getenv('REFRESH_TOKEN_EXPIRE_DAYS', '7'))))
+    lifetime = (timedelta(minutes=get_settings().access_token_expire_minutes)
+                if kind == 'access' else timedelta(days=get_settings().refresh_token_expire_days))
     return jwt.encode({'sub': str(user_id), 'type': kind, 'iat': now, 'exp': now + lifetime},
                       secret_key(), algorithm=ALGORITHM)
 

@@ -1,9 +1,7 @@
-import os
-from dotenv import load_dotenv
+from app.core.config import get_settings
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-load_dotenv()
-DATABASE_URL = os.getenv('DATABASE_URL', 'sqlite+aiosqlite:///./app.db')
+DATABASE_URL = get_settings().database_url
 engine = create_async_engine(DATABASE_URL)
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
