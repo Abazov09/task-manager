@@ -14,10 +14,10 @@ class UserRead(UserCreate):
 class ProjectCreate(BaseModel):
     title: str = Field(min_length=1, max_length=150)
     description: str | None = None
-    owner_id: int = Field(gt=0)
 
 
 class ProjectRead(ProjectCreate):
+    owner_id: int
     model_config = ConfigDict(from_attributes=True)
     id: int
 
@@ -30,10 +30,10 @@ class TagRead(BaseModel):
 
 class CommentCreate(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
-    user_id: int = Field(gt=0)
 
 
 class CommentRead(CommentCreate):
+    user_id: int
     model_config = ConfigDict(from_attributes=True)
     id: int
     task_id: int

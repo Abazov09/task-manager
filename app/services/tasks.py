@@ -5,14 +5,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from app.models import Task, Tag, Project
 from app.schemas.task import TaskCreate
+from app.api.deps import visible_projects
 
 
 class TaskService:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def list(self, page, size, status, project_id, tag, sort_by, order):
-        filters = []
+    async def list(self, page, size, status, project_id, tag, sort_by, order, user):
+        filters = [Task.project_id.in_(visible_projects(user))]
         if status is not None:
             filters.append(Task.status == status)
         if project_id is not None:
@@ -41,10 +42,10 @@ class TaskService:
             select(Tag).where(Tag.name.in_(unique)))).all()}
         return [existing[name] if name in existing else Tag(name=name) for name in unique]
 
-    async def create(self, project_id: int, data: TaskCreate):
+    async def create(self, project_id: int, data: TaskCreate, creator_id: int):
         if await self.session.get(Project, project_id) is None:
             raise HTTPException(404, 'Project not found')
-        task = Task(project_id=project_id, **data.model_dump(exclude={'tags'}))
+        task = Task(project_id=project_id, creator_id=creator_id, **data.model_dump(exclude={'tags'}))
         task.tags = await self.resolve_tags(data.tags)
         self.session.add(task)
         await self.session.commit()

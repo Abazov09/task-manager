@@ -16,6 +16,7 @@ class Task(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
 
     project_id: Mapped[int] = mapped_column(ForeignKey('projects.id', name='fk_tasks_project', ondelete='CASCADE'))
+    creator_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'))
     project: Mapped['Project'] = relationship(back_populates='tasks')
     tags: Mapped[list['Tag']] = relationship(secondary=task_tags, back_populates='tasks', lazy='selectin')
     comments: Mapped[list['Comment']] = relationship(back_populates='task', passive_deletes=True)

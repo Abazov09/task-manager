@@ -1,21 +1,38 @@
-# Task Manager API — ЛР № 4
-Python 3.11+, FastAPI, SQLAlchemy, SQLite, Alembic.
+# Task Manager API — ЛР № 5
+
+Python 3.11+, FastAPI, SQLAlchemy 2, SQLite, Alembic, Argon2id, PyJWT.
+
+## Запуск
 
 ```bash
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+# Для нового проекта: cp .env.example .env
+# Для существующего проекта: добавить ключ один раз, не перезаписывая DATABASE_URL
+python -c 'import secrets; print("APP_SECRET_KEY=" + secrets.token_hex(32))' >> .env
 python -m alembic upgrade head
 python -m uvicorn app.main:app --reload
 ```
-Swagger: http://127.0.0.1:8000/docs
-Перед обновлением существующей БД ЛР 3 остановите сервер и сделайте резервную копию. Проверьте `python -m alembic current`: ожидается 0002. Если версия отсутствует, но схема соответствует 0002, после проверки таблиц выполните `python -m alembic stamp 0002`. Не выполняйте stamp для пустой БД.
 
-1. POST /api/v1/users: {"name":"Student"}. Запомните ID.
-2. POST /api/v1/projects: {"title":"Web API","owner_id":1}. Подставьте ID пользователя.
-3. POST /api/v1/projects/{project_id}/tasks: {"title":"Backend","status":"in_progress","tags":["backend"]}.
-4. Создайте вторую задачу со статусом todo и тегом frontend.
-5. GET /api/v1/tasks?page=1&size=1&sort_by=created_at&order=desc
-6. GET /api/v1/tasks?status=in_progress&tag=backend&project_id=1 (подставьте ID проекта).
-7. POST /api/v1/tasks/{task_id}/comments: {"text":"Проверка связи","user_id":1}; затем GET того же URL.
+Документация: http://127.0.0.1:8000/docs
 
-Учебный маршрут создания пользователя временный; регистрация и контроль доступа появятся в ЛР 5. Старые задачи сохраняются в проекте Legacy tasks. Списки задач, проектов и комментариев возвращают items, total, page, size, pages; page >= 1, 1 <= size <= 100.
+Перед миграцией существующей базы остановите сервер, сделайте резервную копию и проверьте `python -m alembic current` (0003). Не используйте stamp для обхода миграции. Старые пользователи без email и хэша остаются в БД, но не могут войти; для демонстрации зарегистрируйте новый аккаунт и создайте новый проект.
+
+## Проверка
+
+- POST /api/v1/auth/register: `{"name":"Student","email":"student@example.com","password":"Lab5-Demo-Password"}` → 201.
+- POST /api/v1/auth/login: email и password → 200, access_token и refresh_token.
+- Нажать Authorize в Swagger и вставить только access_token, без префикса Bearer.
+- GET /api/v1/users/me → 200; PUT /api/v1/users/me: `{"name":"Student Updated"}` → 200.
+- POST /api/v1/projects: `{"title":"Auth demo","description":"Lab 5"}` → 201. Владелец определяется сервером.
+- POST /api/v1/projects/{project_id}/tasks: `{"title":"JWT check","status":"todo","tags":["backend"]}` → 201.
+- POST /api/v1/tasks/{task_id}/comments: `{"text":"Test"}` → 201. Автор определяется сервером.
+- Без токена GET /api/v1/users/me → 401. Другой зарегистрированный пользователь при GET чужого проекта → 403.
+- POST /api/v1/auth/refresh: `{"refresh_token":"..."}` → 200. Refresh-токен не подходит для защищённых маршрутов.
+- Некорректный email при регистрации → 422.
+
+## Роли и права
+
+Регистрация всегда назначает user. Admin имеет доступ ко всем проектам и может изменять роли. Владелец проекта управляет проектом и участниками (PUT/DELETE /api/v1/projects/{project_id}/members/{user_id}). Участники могут читать проект и создавать задачи/комментарии; обычный участник изменяет свои задачи, manager также изменяет задачи других участников; удаление — автор задачи, владелец проекта или admin. Списки ограничены доступными проектами. Старые записи остаются у прежних владельцев; admin может просматривать их.
+
+Первого администратора назначает оператор локальной БД после регистрации его учётной записи: `sqlite3 app.db "UPDATE users SET role='admin' WHERE email='admin@example.com' AND password_hash IS NOT NULL;"` (подставить фактический email). Это изменение данных, не схемы. Не публикуйте .env, базы, резервные копии и токены. Refresh-токены в учебной версии не отзываются до истечения срока; для production нужна ротация и отзыв.

@@ -23,6 +23,7 @@ class TaskRead(BaseModel):
     created_at: datetime
     updated_at: datetime
     project_id: int
+    creator_id: int | None
     tags: list[TagRead]
 
 

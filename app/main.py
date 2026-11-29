@@ -1,12 +1,14 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from app.api.tasks import router
-from app.api import projects, users
+from app.api import projects, users, auth
+from app.core.security import secret_key
 from app.db.session import engine
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    secret_key()
     yield
     await engine.dispose()
 
@@ -16,3 +18,4 @@ app.include_router(router)
 
 app.include_router(projects.router)
 app.include_router(users.router)
+app.include_router(auth.router)

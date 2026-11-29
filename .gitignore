@@ -10,3 +10,4 @@ uploads/
 .DS_Store
 *.patch
 *.db.backup
+*.db.*backup
