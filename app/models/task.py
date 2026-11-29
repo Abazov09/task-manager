@@ -1,9 +1,15 @@
+from typing import TYPE_CHECKING
+
 from datetime import datetime
 from sqlalchemy import String, Text, DateTime, ForeignKey, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 from app.models.tag import task_tags
 
+if TYPE_CHECKING:
+    from app.models.project import Project
+    from app.models.tag import Tag
+    from app.models.comment import Comment
 
 class Task(Base):
     __tablename__ = 'tasks'

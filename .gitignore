@@ -17,3 +17,5 @@ htmlcov/
 test.txt
 large.txt
 forbidden.exe
+
+.ruff_cache/

@@ -1,85 +1,67 @@
-# Task Manager API — ЛР № 8
+# Task Manager API
 
-Python 3.11+, FastAPI, SQLAlchemy 2, SQLite, Alembic, Argon2id, PyJWT.
+Система управления проектами и задачами. REST API поддерживает CRUD задач и проектов, участников, теги, комментарии, вложения и JWT-авторизацию. Ошибки возвращаются в едином формате.
 
-## Запуск
+## Технологии и окружение
 
-```bash
+Python 3.12, FastAPI, Pydantic Settings, SQLAlchemy 2 (async), Alembic, SQLite для локальных тестов, PostgreSQL 16, asyncpg, Argon2, PyJWT, Docker Compose, pytest, HTTPX, Ruff, GitHub Actions. Требуются Git и Docker с Compose; для локальной разработки — Python 3.12.
+
+## Установка и локальный запуск
+
+```sh
+python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
-# Для нового проекта: cp .env.example .env
-# Для существующего проекта: добавить ключ один раз, не перезаписывая DATABASE_URL
-python -c 'import secrets; print("APP_SECRET_KEY=" + secrets.token_hex(32))' >> .env
+python -m pip install -r requirements-dev.txt
+# Только для нового окружения, не перезаписывать существующий .env:
+cp .env.example .env
+# Сгенерировать ключ и вручную записать его в APP_SECRET_KEY в .env:
+python -c 'import secrets; print(secrets.token_hex(32))'
 python -m alembic upgrade head
 python -m uvicorn app.main:app --reload
 ```
 
-Документация: http://127.0.0.1:8000/docs
+Swagger: http://127.0.0.1:8000/docs. Проверка состояния: http://127.0.0.1:8000/health.
 
-Перед миграцией существующей базы остановите сервер, сделайте резервную копию и проверьте `python -m alembic current` (0003). Не используйте stamp для обхода миграции. Старые пользователи без email и хэша остаются в БД, но не могут войти; для демонстрации зарегистрируйте новый аккаунт и создайте новый проект.
+## Переменные окружения
 
-## Проверка
+| Переменная | Назначение |
+|---|---|
+| DATABASE_URL | URL асинхронной БД; Compose переопределяет для PostgreSQL |
+| APP_SECRET_KEY | Секрет JWT (не менее 32 байт), хранить только в .env |
+| ACCESS_TOKEN_EXPIRE_MINUTES | Срок access-токена, 30 минут по умолчанию |
+| REFRESH_TOKEN_EXPIRE_DAYS | Срок refresh-токена, 7 дней по умолчанию |
+| UPLOAD_DIR | Каталог вложений |
+| POSTGRES_PASSWORD | Пароль PostgreSQL для Compose, задать перед первым запуском |
 
-- POST /api/v1/auth/register: `{"name":"Student","email":"student@example.com","password":"Lab5-Demo-Password"}` → 201.
-- POST /api/v1/auth/login: email и password → 200, access_token и refresh_token.
-- Нажать Authorize в Swagger и вставить только access_token, без префикса Bearer.
-- GET /api/v1/users/me → 200; PUT /api/v1/users/me: `{"name":"Student Updated"}` → 200.
-- POST /api/v1/projects: `{"title":"Auth demo","description":"Lab 5"}` → 201. Владелец определяется сервером.
-- POST /api/v1/projects/{project_id}/tasks: `{"title":"JWT check","status":"todo","tags":["backend"]}` → 201.
-- POST /api/v1/tasks/{task_id}/comments: `{"text":"Test"}` → 201. Автор определяется сервером.
-- Без токена GET /api/v1/users/me → 401. Другой зарегистрированный пользователь при GET чужого проекта → 403.
-- POST /api/v1/auth/refresh: `{"refresh_token":"..."}` → 200. Refresh-токен не подходит для защищённых маршрутов.
-- Некорректный email при регистрации → 422.
+## Примеры запросов
 
-## Роли и права
+В Swagger зарегистрировать пользователя: POST `/api/v1/auth/register`, тело `{"name":"Student","email":"student@example.com","password":"DemoPassword123!"}`. Войти через POST `/api/v1/auth/login` с email и password. В Authorize вставить access_token без префикса Bearer.
 
-Регистрация всегда назначает user. Admin имеет доступ ко всем проектам и может изменять роли. Владелец проекта управляет проектом и участниками (PUT/DELETE /api/v1/projects/{project_id}/members/{user_id}). Участники могут читать проект и создавать задачи/комментарии; обычный участник изменяет свои задачи, manager также изменяет задачи других участников; удаление — автор задачи, владелец проекта или admin. Списки ограничены доступными проектами. Старые записи остаются у прежних владельцев; admin может просматривать их.
+- GET `/api/v1/users/me` — профиль.
+- POST `/api/v1/projects` — `{"title":"Demo project"}`.
+- POST `/api/v1/projects/{project_id}/tasks` — `{"title":"Demo task","status":"todo","tags":[]}`.
+- GET `/api/v1/tasks/{task_id}` — получить задачу.
+- POST `/api/v1/tasks/{task_id}/attachments` — загрузить файл (multipart/form-data).
 
-Первого администратора назначает оператор локальной БД после регистрации его учётной записи: `sqlite3 app.db "UPDATE users SET role='admin' WHERE email='admin@example.com' AND password_hash IS NOT NULL;"` (подставить фактический email). Это изменение данных, не схемы. Не публикуйте .env, базы, резервные копии и токены. Refresh-токены в учебной версии не отзываются до истечения срока; для production нужна ротация и отзыв.
-
-## ЛР 6: вложения
-
-После установки зависимостей выполнить `python -m alembic upgrade head`.
-Войти через `/api/v1/auth/login`, авторизоваться в Swagger и создать свой проект и задачу.
-Загрузить файл через POST `/api/v1/tasks/{task_id}/attachments` (multipart/form-data).
-Разрешены TXT (UTF-8), PDF, PNG, JPG/JPEG до 5 МиБ; проверяются MIME и начальные байты.
-GET `/api/v1/tasks/{task_id}/attachments` возвращает метаданные; GET `/api/v1/attachments/{id}` скачивает файл; DELETE удаляет вложение.
-Файлы хранятся в UPLOAD_DIR (по умолчанию uploads), имена на диске случайные; БД хранит метаданные.
-После загрузки в журнале Uvicorn появляется сообщение Attachment ... uploaded to task ... .
-Проверка сигнатур не заменяет антивирус. При каскадном удалении задачи или проекта метаданные удаляются, но физические файлы могут остаться; для промышленной эксплуатации нужен сборщик сиротских файлов.
-
-## Lab 07: tests
-
-Install: `python -m pip install -r requirements-dev.txt`.
-Run: `python -m pytest -v`.
-Coverage: `python -m pytest --cov=app --cov-report=term-missing`.
-Each test uses a separate temporary SQLite database and upload directory.
-
-## ЛР 8: архитектура
-Маршруты вызывают сервисы; сервисы используют репозитории для доступа к БД.
-Настройки валидируются через pydantic-settings. Ошибки HTTP и валидации
-возвращаются в формате {"error":{"code":"...","message":"...","details":{}}}.
-Коды HTTP и заголовок WWW-Authenticate сохранены. Новых миграций нет.
-Проверка: python -m pytest -v (19 прежних тестов и 3 новых).
-
-## Lab 9 — Docker Compose and PostgreSQL
-
-Keep the existing `.env` with an APP_SECRET_KEY of at least 32 bytes. Compose
-sets DATABASE_URL explicitly, so the local SQLite file is not modified or imported.
-For local development the database uses an internal-only default password; to
-change it before first launch set POSTGRES_PASSWORD in `.env` to a URL-safe value
-(letters/digits/underscore). Do not reuse this configuration in production.
+## Проверки
 
 ```sh
-docker compose up -d --build
-docker compose ps
-docker compose logs --tail=60 api
-curl http://127.0.0.1:8000/health
-docker compose exec api alembic current
-docker compose exec db psql -U taskmanager -d taskmanager -c '\dt'
+python -m ruff check .
+python -m pytest -v
+python -m pytest --cov=app --cov-report=term-missing
 ```
 
-Swagger: http://127.0.0.1:8000/docs. Register a new test account and create a
-project. Run `docker compose down` then `docker compose up -d` and verify the
-same project is present. Named volumes retain database records and attachments.
-Do not use `docker compose down -v` unless you intend to erase them.
+Тесты используют отдельную временную SQLite и каталог вложений. Ruff проверяет критические ошибки синтаксиса и неопределённые имена (набор правил в ruff.toml).
+
+## CI/CD и учебный деплой
+
+`.github/workflows/ci.yml` запускает lint и test при push или pull request; build запускается после их успешного завершения. Образ собирается на runner, но не публикуется в registry. Деплой выполняется вручную на локальном сервере (учебная имитация CD):
+
+1. Клонировать репозиторий и перейти на нужную ветку. Создать `.env` из `.env.example` только при первом запуске. Указать уникальный APP_SECRET_KEY и POSTGRES_PASSWORD (URL-safe, буквы/цифры/подчёркивание). Не менять пароль существующего тома без согласованной смены пароля в PostgreSQL.
+2. Выполнить `docker compose up -d --build`.
+3. Проверить `docker compose ps`, `docker compose exec api alembic current` и `curl -f http://127.0.0.1:8000/health`.
+4. Открыть Swagger. Миграции применяются при старте контейнера API через `alembic upgrade head`.
+5. При обновлении сделать резервную копию БД и вложений, получить проверенные изменения и повторить `docker compose up -d --build`.
+6. Для остановки использовать `docker compose down` без `-v`: именованные тома сохраняются.
+
+API привязан к localhost; PostgreSQL не публикует порт. Для публичного деплоя необходимы HTTPS, отдельные секреты, резервное копирование, управление доступом и безопасная конфигурация сервера. Не публиковать .env, БД, токены и пользовательские файлы. Автоматическое развёртывание в production не настроено.
