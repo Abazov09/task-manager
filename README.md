@@ -47,3 +47,10 @@ GET `/api/v1/tasks/{task_id}/attachments` возвращает метаданн�
 Файлы хранятся в UPLOAD_DIR (по умолчанию uploads), имена на диске случайные; БД хранит метаданные.
 После загрузки в журнале Uvicorn появляется сообщение Attachment ... uploaded to task ... .
 Проверка сигнатур не заменяет антивирус. При каскадном удалении задачи или проекта метаданные удаляются, но физические файлы могут остаться; для промышленной эксплуатации нужен сборщик сиротских файлов.
+
+## Lab 07: tests
+
+Install: `python -m pip install -r requirements-dev.txt`.
+Run: `python -m pytest -v`.
+Coverage: `python -m pytest --cov=app --cov-report=term-missing`.
+Each test uses a separate temporary SQLite database and upload directory.
