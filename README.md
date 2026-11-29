@@ -61,3 +61,25 @@ Each test uses a separate temporary SQLite database and upload directory.
 возвращаются в формате {"error":{"code":"...","message":"...","details":{}}}.
 Коды HTTP и заголовок WWW-Authenticate сохранены. Новых миграций нет.
 Проверка: python -m pytest -v (19 прежних тестов и 3 новых).
+
+## Lab 9 — Docker Compose and PostgreSQL
+
+Keep the existing `.env` with an APP_SECRET_KEY of at least 32 bytes. Compose
+sets DATABASE_URL explicitly, so the local SQLite file is not modified or imported.
+For local development the database uses an internal-only default password; to
+change it before first launch set POSTGRES_PASSWORD in `.env` to a URL-safe value
+(letters/digits/underscore). Do not reuse this configuration in production.
+
+```sh
+docker compose up -d --build
+docker compose ps
+docker compose logs --tail=60 api
+curl http://127.0.0.1:8000/health
+docker compose exec api alembic current
+docker compose exec db psql -U taskmanager -d taskmanager -c '\dt'
+```
+
+Swagger: http://127.0.0.1:8000/docs. Register a new test account and create a
+project. Run `docker compose down` then `docker compose up -d` and verify the
+same project is present. Named volumes retain database records and attachments.
+Do not use `docker compose down -v` unless you intend to erase them.

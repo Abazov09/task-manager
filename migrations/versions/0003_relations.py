@@ -24,6 +24,10 @@ def upgrade():
         conn.execute(sa.text("INSERT INTO users (id, name) VALUES (1, 'Legacy user')"))
         conn.execute(sa.text("INSERT INTO projects (id, title, owner_id) VALUES (1, 'Legacy tasks', 1)"))
         conn.execute(sa.text('UPDATE tasks SET project_id = 1'))
+    if conn.dialect.name == 'postgresql':
+        # Keep sequences aligned if legacy rows were inserted with explicit IDs.
+        for table in ('users', 'projects'):
+            conn.execute(sa.text(f"SELECT setval(pg_get_serial_sequence('{table}', 'id'), COALESCE(MAX(id), 1), COUNT(*) > 0) FROM {table}"))
     with op.batch_alter_table('tasks') as batch:
         batch.alter_column('project_id', existing_type=sa.Integer(), nullable=False)
         batch.create_foreign_key('fk_tasks_project', 'projects', ['project_id'], ['id'], ondelete='CASCADE')

@@ -1,5 +1,7 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from app.api.tasks import router
 from app.api import projects, users, auth, attachments
 from app.core.security import secret_key
@@ -24,3 +26,13 @@ app.include_router(users.router)
 app.include_router(auth.router)
 
 app.include_router(attachments.router)
+
+
+@app.get('/health', tags=['Health'])
+async def health():
+    try:
+        async with engine.connect() as connection:
+            await connection.execute(text('SELECT 1'))
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=503, detail='Database unavailable') from exc
+    return {'status': 'ok', 'database': 'ok'}

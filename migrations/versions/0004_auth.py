@@ -26,10 +26,10 @@ def upgrade():
 def downgrade():
     op.drop_table('project_members')
     # Alembic migration connection does not enable SQLite foreign keys.
-    with op.batch_alter_table('tasks', recreate='always') as batch:
+    with op.batch_alter_table('tasks', recreate='always' if op.get_bind().dialect.name == 'sqlite' else 'auto') as batch:
         batch.drop_column('creator_id')
     op.drop_index('ix_users_email', table_name='users')
-    with op.batch_alter_table('users', recreate='always') as batch:
+    with op.batch_alter_table('users', recreate='always' if op.get_bind().dialect.name == 'sqlite' else 'auto') as batch:
         batch.drop_column('role')
         batch.drop_column('password_hash')
         batch.drop_column('email')

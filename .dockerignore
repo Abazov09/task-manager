@@ -1,0 +1,17 @@
+.git
+.env
+.env.*
+.venv
+venv
+**/__pycache__
+.pytest_cache
+.coverage
+htmlcov
+*.db
+*.db.*
+*.sqlite3
+*.patch
+uploads
+*.zip
+*.docx
+.DS_Store
